@@ -1,0 +1,22 @@
+## Visual Studio / .NET Framework
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+*.user
+*.userosscache
+*.sln.docstates
+*.suo
+*.cache
+*.ilproj
+*.csproj.user
+
+## Visual Studio Code / JetBrains / Geçici Dosyalar
+.vs/
+.vscode/
+.idea/
+*.tmp
+*.bak
+*.swp
+Thumbs.db
+.DS_Store

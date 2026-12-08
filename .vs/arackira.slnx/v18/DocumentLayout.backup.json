@@ -1,0 +1,172 @@
+{
+  "Version": 1,
+  "WorkspaceRootPath": "C:\\Users\\yerbe\\Desktop\\arackira\\",
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{855A6117-8E35-459B-84F5-992B394B24D5}|arackira.csproj|C:\\Users\\yerbe\\Desktop\\arackira\\form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{855A6117-8E35-459B-84F5-992B394B24D5}|arackira.csproj|solutionrelative:form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{855A6117-8E35-459B-84F5-992B394B24D5}|arackira.csproj|c:\\users\\yerbe\\desktop\\arackira\\form1.designer.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{855A6117-8E35-459B-84F5-992B394B24D5}|arackira.csproj|solutionrelative:form1.designer.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{855A6117-8E35-459B-84F5-992B394B24D5}|arackira.csproj|C:\\Users\\yerbe\\Desktop\\arackira\\data\\aracdeposu.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{855A6117-8E35-459B-84F5-992B394B24D5}|arackira.csproj|solutionrelative:data\\aracdeposu.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{855A6117-8E35-459B-84F5-992B394B24D5}|arackira.csproj|c:\\users\\yerbe\\desktop\\arackira\\models\\musteri.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{855A6117-8E35-459B-84F5-992B394B24D5}|arackira.csproj|solutionrelative:models\\musteri.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{855A6117-8E35-459B-84F5-992B394B24D5}|arackira.csproj|c:\\users\\yerbe\\desktop\\arackira\\data\\kiralamadeposu.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{855A6117-8E35-459B-84F5-992B394B24D5}|arackira.csproj|solutionrelative:data\\kiralamadeposu.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{855A6117-8E35-459B-84F5-992B394B24D5}|arackira.csproj|c:\\users\\yerbe\\desktop\\arackira\\models\\kiralamakayitoturumu.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{855A6117-8E35-459B-84F5-992B394B24D5}|arackira.csproj|solutionrelative:models\\kiralamakayitoturumu.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{855A6117-8E35-459B-84F5-992B394B24D5}|arackira.csproj|c:\\users\\yerbe\\desktop\\arackira\\data\\veritabani.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{855A6117-8E35-459B-84F5-992B394B24D5}|arackira.csproj|solutionrelative:data\\veritabani.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{855A6117-8E35-459B-84F5-992B394B24D5}|arackira.csproj|c:\\users\\yerbe\\desktop\\arackira\\data\\musterideposu.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{855A6117-8E35-459B-84F5-992B394B24D5}|arackira.csproj|solutionrelative:data\\musterideposu.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{855A6117-8E35-459B-84F5-992B394B24D5}|arackira.csproj|C:\\Users\\yerbe\\Desktop\\arackira\\form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}|Form",
+      "RelativeMoniker": "D:0:0:{855A6117-8E35-459B-84F5-992B394B24D5}|arackira.csproj|solutionrelative:form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}|Form"
+    }
+  ],
+  "DocumentGroupContainers": [
+    {
+      "Orientation": 0,
+      "VerticalTabListWidth": 256,
+      "DocumentGroups": [
+        {
+          "DockedWidth": 200,
+          "SelectedChildIndex": 0,
+          "Children": [
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "Form1.cs",
+              "DocumentMoniker": "C:\\Users\\yerbe\\Desktop\\arackira\\Form1.cs",
+              "RelativeDocumentMoniker": "Form1.cs",
+              "ToolTip": "C:\\Users\\yerbe\\Desktop\\arackira\\Form1.cs",
+              "RelativeToolTip": "Form1.cs",
+              "ViewState": "AgIAAC4BAAAAAAAAAAAuwEEBAAAKAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-01T11:04:35.937Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "Form1.Designer.cs",
+              "DocumentMoniker": "C:\\Users\\yerbe\\Desktop\\arackira\\Form1.Designer.cs",
+              "RelativeDocumentMoniker": "Form1.Designer.cs",
+              "ToolTip": "C:\\Users\\yerbe\\Desktop\\arackira\\Form1.Designer.cs",
+              "RelativeToolTip": "Form1.Designer.cs",
+              "ViewState": "AgIAAHkBAAAAAAAAAAAuwJ0BAAABAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-08T15:11:47.069Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "AracDeposu.cs",
+              "DocumentMoniker": "C:\\Users\\yerbe\\Desktop\\arackira\\Data\\AracDeposu.cs",
+              "RelativeDocumentMoniker": "Data\\AracDeposu.cs",
+              "ToolTip": "C:\\Users\\yerbe\\Desktop\\arackira\\Data\\AracDeposu.cs",
+              "RelativeToolTip": "Data\\AracDeposu.cs",
+              "ViewState": "AgIAAF4AAAAAAAAAAAAqwGgAAAAFAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-01T13:24:12.024Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 3,
+              "Title": "Musteri.cs",
+              "DocumentMoniker": "C:\\Users\\yerbe\\Desktop\\arackira\\Models\\Musteri.cs",
+              "RelativeDocumentMoniker": "Models\\Musteri.cs",
+              "ToolTip": "C:\\Users\\yerbe\\Desktop\\arackira\\Models\\Musteri.cs",
+              "RelativeToolTip": "Models\\Musteri.cs",
+              "ViewState": "AgIAAAQAAAAAAAAAAAA3wAwAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-08T15:17:57.245Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 4,
+              "Title": "KiralamaDeposu.cs",
+              "DocumentMoniker": "C:\\Users\\yerbe\\Desktop\\arackira\\Data\\KiralamaDeposu.cs",
+              "RelativeDocumentMoniker": "Data\\KiralamaDeposu.cs",
+              "ToolTip": "C:\\Users\\yerbe\\Desktop\\arackira\\Data\\KiralamaDeposu.cs",
+              "RelativeToolTip": "Data\\KiralamaDeposu.cs",
+              "ViewState": "AgIAALEAAAAAAAAAAAAiwL8AAAAdAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-08T15:19:43.968Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 5,
+              "Title": "KiralamaKayitOturumu.cs",
+              "DocumentMoniker": "C:\\Users\\yerbe\\Desktop\\arackira\\Models\\KiralamaKayitOturumu.cs",
+              "RelativeDocumentMoniker": "Models\\KiralamaKayitOturumu.cs",
+              "ToolTip": "C:\\Users\\yerbe\\Desktop\\arackira\\Models\\KiralamaKayitOturumu.cs",
+              "RelativeToolTip": "Models\\KiralamaKayitOturumu.cs",
+              "ViewState": "AgIAABkAAAAAAAAAAAAqwCgAAAAJAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-08T15:26:32.792Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 6,
+              "Title": "VeriTabani.cs",
+              "DocumentMoniker": "C:\\Users\\yerbe\\Desktop\\arackira\\Data\\VeriTabani.cs",
+              "RelativeDocumentMoniker": "Data\\VeriTabani.cs",
+              "ToolTip": "C:\\Users\\yerbe\\Desktop\\arackira\\Data\\VeriTabani.cs",
+              "RelativeToolTip": "Data\\VeriTabani.cs",
+              "ViewState": "AgIAACkAAAAAAAAAAAAvwDQAAAAoAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-08T15:01:16.04Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 7,
+              "Title": "MusteriDeposu.cs",
+              "DocumentMoniker": "C:\\Users\\yerbe\\Desktop\\arackira\\Data\\MusteriDeposu.cs",
+              "RelativeDocumentMoniker": "Data\\MusteriDeposu.cs",
+              "ToolTip": "C:\\Users\\yerbe\\Desktop\\arackira\\Data\\MusteriDeposu.cs",
+              "RelativeToolTip": "Data\\MusteriDeposu.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAABYAAAALAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-01T13:25:32.452Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 8,
+              "Title": "Form1.cs [Tasar\u0131m]",
+              "DocumentMoniker": "C:\\Users\\yerbe\\Desktop\\arackira\\Form1.cs",
+              "RelativeDocumentMoniker": "Form1.cs",
+              "ToolTip": "C:\\Users\\yerbe\\Desktop\\arackira\\Form1.cs [Tasar\u0131m]",
+              "RelativeToolTip": "Form1.cs [Tasar\u0131m]",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-11-30T15:18:26.896Z",
+              "EditorCaption": " [Tasar\u0131m]"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
