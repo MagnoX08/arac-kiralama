@@ -1,0 +1,10 @@
+bin/
+obj/
+packages/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+.vs/
+.env
+appsettings.Development.json
