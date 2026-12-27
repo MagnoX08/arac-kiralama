@@ -1,7 +1,8 @@
 using System;
 using System.Data;
-using Npgsql;
+using System.Data.SqlClient;
 using arackira.Models;
+using arackira.Services;
 
 namespace arackira.Data
 {
@@ -19,56 +20,118 @@ namespace arackira.Data
             object sonuc = _db.ExecuteScalar(
                 @"SELECT COUNT(*) FROM kiralamalar
                   WHERE arac_id = @aracId
-                    AND durum = 'Aktif'
+                    AND durum = N'Aktif'
                     AND alis_tarihi <= @iade
                     AND planlanan_iade_tarihi >= @alis;",
-                new NpgsqlParameter("@aracId", aracId),
-                new NpgsqlParameter("@alis", alis.Date),
-                new NpgsqlParameter("@iade", iade.Date));
+                new SqlParameter("@aracId", aracId),
+                new SqlParameter("@alis", alis.Date),
+                new SqlParameter("@iade", iade.Date));
 
             return Convert.ToInt32(sonuc) > 0;
         }
 
-        public int KiralamaOlustur(Kiralama kiralama, string odemeYontemi)
+        public DataRow AktifKiralamaBilgisiGetir(int aracId)
         {
+            DataTable dt = _db.ExecuteQuery(@"
+                SELECT TOP (1)
+                       k.kiralama_id, k.arac_id, k.musteri_id, k.alis_tarihi, k.planlanan_iade_tarihi,
+                       a.gunluk_fiyat, m.ad_soyad
+                FROM kiralamalar k
+                JOIN araclar a ON k.arac_id = a.arac_id
+                JOIN musteriler m ON k.musteri_id = m.musteri_id
+                WHERE k.arac_id = @aracId AND k.durum = N'Aktif'
+                ORDER BY k.kiralama_id DESC;",
+                new SqlParameter("@aracId", aracId));
+
+            return dt.Rows.Count > 0 ? dt.Rows[0] : null;
+        }
+
+        public int KiralamaOlustur(Kiralama kiralama, string odemeYontemi, OturumBilgisi oturum = null, string kaynak = "Masaustu")
+        {
+            OturumBilgisi etkin = oturum ?? OturumBaglami.AktifMasaustuOturumu;
+            if (etkin != null)
+            {
+                YetkiKontrolu.OturumZorunlu(etkin);
+                if (etkin.Rol == KullaniciRolu.Musteri)
+                {
+                    if (!etkin.BagliMusteriId.HasValue || kiralama.Musteri.MusteriId != etkin.BagliMusteriId.Value)
+                        throw new UnauthorizedAccessException("Musteri rolunde yalnizca kendi adiniza kiralama olusturabilirsiniz.");
+                }
+            }
+
             using (var conn = _db.BaglantiOlustur())
             {
                 conn.Open();
                 using (var tx = conn.BeginTransaction())
                 {
-                    int kiralamaId;
-                    using (var cmd = new NpgsqlCommand(@"
-                        INSERT INTO kiralamalar (musteri_id, arac_id, alis_tarihi, planlanan_iade_tarihi, durum)
-                        VALUES (@musteriId, @aracId, @alis, @iade, 'Aktif')
-                        RETURNING kiralama_id;", conn, tx))
+                    try
                     {
-                        cmd.Parameters.AddWithValue("@musteriId", kiralama.Musteri.MusteriId);
-                        cmd.Parameters.AddWithValue("@aracId", kiralama.Arac.AracId);
-                        cmd.Parameters.AddWithValue("@alis", kiralama.AlisTarihi);
-                        cmd.Parameters.AddWithValue("@iade", kiralama.PlanlananIadeTarihi);
-                        kiralamaId = Convert.ToInt32(cmd.ExecuteScalar());
-                    }
+                        using (var cmdKilit = new SqlCommand(
+                            "SELECT durum_kodu FROM araclar WITH (UPDLOCK, ROWLOCK) WHERE arac_id = @aracId;", conn, tx))
+                        {
+                            cmdKilit.Parameters.AddWithValue("@aracId", kiralama.Arac.AracId);
+                            object durumVal = cmdKilit.ExecuteScalar();
+                            if (durumVal == null || Convert.ToInt32(durumVal) != 1)
+                                throw new InvalidOperationException("Secilen arac musait durumda degildir.");
+                        }
 
-                    using (var cmdOdeme = new NpgsqlCommand(@"
-                        INSERT INTO odemeler (kiralama_id, temel_tutar, ek_ceza_tutar, toplam_tutar, odeme_yontemi)
-                        VALUES (@kid, @temel, 0, @toplam, @yontem);", conn, tx))
+                        using (var cmdCakisma = new SqlCommand(@"
+                            SELECT COUNT(*) FROM kiralamalar
+                            WHERE arac_id = @aracId
+                              AND durum = N'Aktif'
+                              AND alis_tarihi <= @iade
+                              AND planlanan_iade_tarihi >= @alis;", conn, tx))
+                        {
+                            cmdCakisma.Parameters.AddWithValue("@aracId", kiralama.Arac.AracId);
+                            cmdCakisma.Parameters.AddWithValue("@alis", kiralama.AlisTarihi);
+                            cmdCakisma.Parameters.AddWithValue("@iade", kiralama.PlanlananIadeTarihi);
+                            if (Convert.ToInt32(cmdCakisma.ExecuteScalar()) > 0)
+                                throw new InvalidOperationException("Secilen tarih araligi mevcut bir kiralama ile cakisiyor.");
+                        }
+
+                        int kiralamaId;
+                        using (var cmd = new SqlCommand(@"
+                            INSERT INTO kiralamalar (musteri_id, arac_id, alis_tarihi, planlanan_iade_tarihi, durum)
+                            OUTPUT INSERTED.kiralama_id
+                            VALUES (@musteriId, @aracId, @alis, @iade, N'Aktif');", conn, tx))
+                        {
+                            cmd.Parameters.AddWithValue("@musteriId", kiralama.Musteri.MusteriId);
+                            cmd.Parameters.AddWithValue("@aracId", kiralama.Arac.AracId);
+                            cmd.Parameters.AddWithValue("@alis", kiralama.AlisTarihi);
+                            cmd.Parameters.AddWithValue("@iade", kiralama.PlanlananIadeTarihi);
+                            kiralamaId = Convert.ToInt32(cmd.ExecuteScalar());
+                        }
+
+                        using (var cmdOdeme = new SqlCommand(@"
+                            INSERT INTO odemeler (kiralama_id, temel_tutar, ek_ceza_tutar, toplam_tutar, odeme_yontemi)
+                            VALUES (@kid, @temel, 0, @toplam, @yontem);", conn, tx))
+                        {
+                            cmdOdeme.Parameters.AddWithValue("@kid", kiralamaId);
+                            cmdOdeme.Parameters.AddWithValue("@temel", kiralama.HesaplananTemelTutar.Tutar);
+                            cmdOdeme.Parameters.AddWithValue("@toplam", kiralama.HesaplananTemelTutar.Tutar);
+                            cmdOdeme.Parameters.AddWithValue("@yontem", odemeYontemi);
+                            cmdOdeme.ExecuteNonQuery();
+                        }
+
+                        using (var cmdArac = new SqlCommand(
+                            "UPDATE araclar SET durum_kodu = 2 WHERE arac_id = @aracId;", conn, tx))
+                        {
+                            cmdArac.Parameters.AddWithValue("@aracId", kiralama.Arac.AracId);
+                            cmdArac.ExecuteNonQuery();
+                        }
+
+                        string rolAdi = etkin?.Rol.ToString() ?? "Musteri";
+                        _db.LogYaz(conn, tx, kaynak, "KIRALAMA_OLUSTUR",
+                            $"Rol={rolAdi} | MusteriId={kiralama.Musteri.MusteriId} | KiralamaId={kiralamaId} | AracId={kiralama.Arac.AracId} | Plaka={kiralama.Arac.Plaka} | EskiDurum=1 -> YeniDurum=2 | Zaman={DateTime.Now:O}");
+
+                        tx.Commit();
+                        return kiralamaId;
+                    }
+                    catch
                     {
-                        cmdOdeme.Parameters.AddWithValue("@kid", kiralamaId);
-                        cmdOdeme.Parameters.AddWithValue("@temel", kiralama.HesaplananTemelTutar.Tutar);
-                        cmdOdeme.Parameters.AddWithValue("@toplam", kiralama.HesaplananTemelTutar.Tutar);
-                        cmdOdeme.Parameters.AddWithValue("@yontem", odemeYontemi);
-                        cmdOdeme.ExecuteNonQuery();
+                        tx.Rollback();
+                        throw;
                     }
-
-                    using (var cmdArac = new NpgsqlCommand(
-                        "UPDATE araclar SET durum_kodu = 2 WHERE arac_id = @aracId;", conn, tx))
-                    {
-                        cmdArac.Parameters.AddWithValue("@aracId", kiralama.Arac.AracId);
-                        cmdArac.ExecuteNonQuery();
-                    }
-
-                    tx.Commit();
-                    return kiralamaId;
                 }
             }
         }
@@ -89,55 +152,92 @@ namespace arackira.Data
                 JOIN musteriler m ON k.musteri_id = m.musteri_id
                 JOIN araclar a ON k.arac_id = a.arac_id
                 LEFT JOIN odemeler o ON k.kiralama_id = o.kiralama_id
-                WHERE k.durum = 'Aktif'
+                WHERE k.durum = N'Aktif'
                 ORDER BY k.kiralama_id DESC;");
         }
 
-        public void TeslimAl(int kiralamaId, int aracId, DateTime gercekIade, Para ekVeCezaUcreti, string notlar)
+        public DataTable MusteriKiralamalariniGetir(int bagliMusteriId)
         {
-            using (var oturum = new KiralamaKayitOturumu(_db, kiralamaId, "TeslimAlmaIslemi"))
+            return _db.ExecuteQuery(@"
+                SELECT k.kiralama_id AS ""Kiralama ID"",
+                       a.plaka AS ""Plaka"",
+                       a.marka_model AS ""Arac"",
+                       k.alis_tarihi AS ""Alis Tarihi"",
+                       k.planlanan_iade_tarihi AS ""Planlanan Iade"",
+                       k.gercek_iade_tarihi AS ""Gercek Iade"",
+                       k.durum AS ""Durum"",
+                       COALESCE(o.toplam_tutar, 0) AS ""Toplam Tutar (TL)""
+                FROM kiralamalar k
+                JOIN araclar a ON k.arac_id = a.arac_id
+                LEFT JOIN odemeler o ON k.kiralama_id = o.kiralama_id
+                WHERE k.musteri_id = @mid
+                ORDER BY k.kiralama_id DESC;",
+                new SqlParameter("@mid", bagliMusteriId));
+        }
+
+        public void TeslimAl(int kiralamaId, int aracId, DateTime gercekIade, Para ekVeCezaUcreti, string notlar, OturumBilgisi oturum = null, string kaynak = "Masaustu")
+        {
+            OturumBilgisi etkin = oturum ?? OturumBaglami.AktifMasaustuOturumu;
+            if (etkin != null)
+                YetkiKontrolu.YoneticiZorunlu(etkin, "Arac teslim alma");
+
+            using (var oturumLog = new KiralamaKayitOturumu(_db, kiralamaId, kaynak))
             {
                 using (var conn = _db.BaglantiOlustur())
                 {
                     conn.Open();
                     using (var tx = conn.BeginTransaction())
                     {
-                        using (var cmdK = new NpgsqlCommand(@"
-                            UPDATE kiralamalar
-                            SET gercek_iade_tarihi = @iade,
-                                hasar_yakit_notu = @notlar,
-                                durum = 'Tamamlandi'
-                            WHERE kiralama_id = @kid;", conn, tx))
+                        try
                         {
-                            cmdK.Parameters.AddWithValue("@kid", kiralamaId);
-                            cmdK.Parameters.AddWithValue("@iade", gercekIade.Date);
-                            cmdK.Parameters.AddWithValue("@notlar", string.IsNullOrWhiteSpace(notlar) ? "Sorunsuz teslim" : notlar.Trim());
-                            cmdK.ExecuteNonQuery();
-                        }
+                            using (var cmdK = new SqlCommand(@"
+                                UPDATE kiralamalar
+                                SET gercek_iade_tarihi = @iade,
+                                    hasar_yakit_notu = @notlar,
+                                    durum = N'Tamamlandi'
+                                WHERE kiralama_id = @kid AND durum = N'Aktif';", conn, tx))
+                            {
+                                cmdK.Parameters.AddWithValue("@kid", kiralamaId);
+                                cmdK.Parameters.AddWithValue("@iade", gercekIade.Date);
+                                cmdK.Parameters.AddWithValue("@notlar", string.IsNullOrWhiteSpace(notlar) ? "Sorunsuz teslim" : notlar.Trim());
+                                int etkilenen = cmdK.ExecuteNonQuery();
+                                if (etkilenen == 0)
+                                    throw new InvalidOperationException("Aktif kiralama kaydi bulunamadi veya zaten kapatilmis.");
+                            }
 
-                        using (var cmdO = new NpgsqlCommand(@"
-                            UPDATE odemeler
-                            SET ek_ceza_tutar = @ek,
-                                toplam_tutar = temel_tutar + @ek
-                            WHERE kiralama_id = @kid;", conn, tx))
+                            using (var cmdO = new SqlCommand(@"
+                                UPDATE odemeler
+                                SET ek_ceza_tutar = @ek,
+                                    toplam_tutar = temel_tutar + @ek
+                                WHERE kiralama_id = @kid;", conn, tx))
+                            {
+                                cmdO.Parameters.AddWithValue("@kid", kiralamaId);
+                                cmdO.Parameters.AddWithValue("@ek", ekVeCezaUcreti.Tutar);
+                                cmdO.ExecuteNonQuery();
+                            }
+
+                            using (var cmdA = new SqlCommand(
+                                "UPDATE araclar SET durum_kodu = 1 WHERE arac_id = @aracId;", conn, tx))
+                            {
+                                cmdA.Parameters.AddWithValue("@aracId", aracId);
+                                cmdA.ExecuteNonQuery();
+                            }
+
+                            string rolAdi = etkin?.Rol.ToString() ?? "Yonetici";
+                            _db.LogYaz(conn, tx, kaynak, "TESLIM_AL",
+                                $"Rol={rolAdi} | KiralamaId={kiralamaId} | AracId={aracId} | EskiDurum=2 -> YeniDurum=1 | EkCeza={ekVeCezaUcreti} | Zaman={DateTime.Now:O}");
+
+                            tx.Commit();
+                        }
+                        catch
                         {
-                            cmdO.Parameters.AddWithValue("@kid", kiralamaId);
-                            cmdO.Parameters.AddWithValue("@ek", ekVeCezaUcreti.Tutar);
-                            cmdO.ExecuteNonQuery();
+                            tx.Rollback();
+                            throw;
                         }
-
-                        using (var cmdA = new NpgsqlCommand(
-                            "UPDATE araclar SET durum_kodu = 1 WHERE arac_id = @aracId;", conn, tx))
-                        {
-                            cmdA.Parameters.AddWithValue("@aracId", aracId);
-                            cmdA.ExecuteNonQuery();
-                        }
-
-                        tx.Commit();
                     }
                 }
 
-                oturum.KapatmaBilgisiniAyarla($"Iade={gercekIade:yyyy-MM-dd}, EkCeza={ekVeCezaUcreti}, Not={notlar}");
+                oturumLog.KapatmaBilgisiniAyarla($"Iade={gercekIade:yyyy-MM-dd}, EkCeza={ekVeCezaUcreti}, Not={notlar}");
             }
         }
 
@@ -146,7 +246,7 @@ namespace arackira.Data
             DataTable dt = _db.ExecuteQuery(
                 @"SELECT alis_tarihi, COALESCE(gercek_iade_tarihi, planlanan_iade_tarihi) AS bitis
                   FROM kiralamalar WHERE musteri_id = @mid;",
-                new NpgsqlParameter("@mid", musteriId));
+                new SqlParameter("@mid", musteriId));
 
             Sure toplam = new Sure(0);
             foreach (DataRow row in dt.Rows)

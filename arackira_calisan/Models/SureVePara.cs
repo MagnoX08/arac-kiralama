@@ -15,6 +15,8 @@ namespace arackira.Models
 
         public static Sure operator +(Sure a, Sure b) => new Sure(a.Gun + b.Gun);
         public static Sure operator -(Sure a, Sure b) => new Sure(Math.Max(0, a.Gun - b.Gun));
+        public static Sure operator *(Sure a, int carpan) => new Sure(Math.Max(0, a.Gun * carpan));
+        public static Sure operator *(int carpan, Sure a) => new Sure(Math.Max(0, a.Gun * carpan));
         public static bool operator ==(Sure a, Sure b) => a.Gun == b.Gun;
         public static bool operator !=(Sure a, Sure b) => a.Gun != b.Gun;
         public static bool operator <(Sure a, Sure b) => a.Gun < b.Gun;

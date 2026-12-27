@@ -35,14 +35,15 @@ namespace arackira.Forms
             _numHasarYakitEkUcret = new NumericUpDown { Location = new Point(450, 315), Width = 120, DecimalPlaces = 2, Minimum = 0, Maximum = 100000 };
             _txtNot = new TextBox { Location = new Point(160, 355), Width = 720 };
 
-            var btnTeslim = new Button { Text = "Teslim Al ve Kaydi Kapat (Logla)", Location = new Point(20, 405), Width = 260, Height = 40 };
+            var btnTeslim = new Button { Text = "Teslim Al ve Kaydı Kapat (Logla)", Location = new Point(20, 405), Width = 260, Height = 40, Tag = "primary" };
             btnTeslim.Click += BtnTeslim_Click;
 
-            Controls.Add(new Label { Text = "Gercek Iade Tarihi:", Location = new Point(20, 318), AutoSize = true });
-            Controls.Add(new Label { Text = "Yakit/Hasar Ek (TL):", Location = new Point(320, 318), AutoSize = true });
-            Controls.Add(new Label { Text = "Yakit / Hasar Notu:", Location = new Point(20, 358), AutoSize = true });
+            Controls.Add(new Label { Text = "Gerçek İade Tarihi:", Location = new Point(20, 318), AutoSize = true });
+            Controls.Add(new Label { Text = "Yakıt/Hasar Ek (TL):", Location = new Point(320, 318), AutoSize = true });
+            Controls.Add(new Label { Text = "Yakıt / Hasar Notu:", Location = new Point(20, 358), AutoSize = true });
             Controls.AddRange(new Control[] { _dgv, _dtGercekIade, _numHasarYakitEkUcret, _txtNot, btnTeslim });
 
+            TemaYardimcisi.FormuTemala(this);
             ListeyiYenile();
         }
 

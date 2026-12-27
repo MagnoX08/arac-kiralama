@@ -1,5 +1,6 @@
+using System;
 using System.Data;
-using Npgsql;
+using System.Data.SqlClient;
 
 namespace arackira.Data
 {
@@ -9,23 +10,25 @@ namespace arackira.Data
 
         public VeriTabani(string connectionString)
         {
+            if (string.IsNullOrWhiteSpace(connectionString))
+                throw new ArgumentException("Baglanti dizesi bos olamaz.", nameof(connectionString));
             _connectionString = connectionString;
         }
 
-        public NpgsqlConnection BaglantiOlustur()
+        public SqlConnection BaglantiOlustur()
         {
-            return new NpgsqlConnection(_connectionString);
+            return new SqlConnection(_connectionString);
         }
 
-        public DataTable ExecuteQuery(string sql, params NpgsqlParameter[] parameters)
+        public DataTable ExecuteQuery(string sql, params SqlParameter[] parameters)
         {
             using (var conn = BaglantiOlustur())
-            using (var cmd = new NpgsqlCommand(sql, conn))
+            using (var cmd = new SqlCommand(sql, conn))
             {
                 if (parameters != null && parameters.Length > 0)
                     cmd.Parameters.AddRange(parameters);
 
-                using (var adapter = new NpgsqlDataAdapter(cmd))
+                using (var adapter = new SqlDataAdapter(cmd))
                 {
                     var dt = new DataTable();
                     adapter.Fill(dt);
@@ -34,10 +37,10 @@ namespace arackira.Data
             }
         }
 
-        public int ExecuteNonQuery(string sql, params NpgsqlParameter[] parameters)
+        public int ExecuteNonQuery(string sql, params SqlParameter[] parameters)
         {
             using (var conn = BaglantiOlustur())
-            using (var cmd = new NpgsqlCommand(sql, conn))
+            using (var cmd = new SqlCommand(sql, conn))
             {
                 if (parameters != null && parameters.Length > 0)
                     cmd.Parameters.AddRange(parameters);
@@ -47,16 +50,37 @@ namespace arackira.Data
             }
         }
 
-        public object ExecuteScalar(string sql, params NpgsqlParameter[] parameters)
+        public object ExecuteScalar(string sql, params SqlParameter[] parameters)
         {
             using (var conn = BaglantiOlustur())
-            using (var cmd = new NpgsqlCommand(sql, conn))
+            using (var cmd = new SqlCommand(sql, conn))
             {
                 if (parameters != null && parameters.Length > 0)
                     cmd.Parameters.AddRange(parameters);
 
                 conn.Open();
                 return cmd.ExecuteScalar();
+            }
+        }
+
+        public void LogYaz(string kaynakAdi, string islemTipi, string detay)
+        {
+            ExecuteNonQuery(
+                "INSERT INTO islem_loglari (kaynak_adi, islem_tipi, detay) VALUES (@k, @t, @d);",
+                new SqlParameter("@k", string.IsNullOrWhiteSpace(kaynakAdi) ? "Sistem" : kaynakAdi),
+                new SqlParameter("@t", string.IsNullOrWhiteSpace(islemTipi) ? "BILGI" : islemTipi),
+                new SqlParameter("@d", detay ?? string.Empty));
+        }
+
+        public void LogYaz(SqlConnection conn, SqlTransaction tx, string kaynakAdi, string islemTipi, string detay)
+        {
+            using (var cmd = new SqlCommand(
+                "INSERT INTO islem_loglari (kaynak_adi, islem_tipi, detay) VALUES (@k, @t, @d);", conn, tx))
+            {
+                cmd.Parameters.AddWithValue("@k", string.IsNullOrWhiteSpace(kaynakAdi) ? "Sistem" : kaynakAdi);
+                cmd.Parameters.AddWithValue("@t", string.IsNullOrWhiteSpace(islemTipi) ? "BILGI" : islemTipi);
+                cmd.Parameters.AddWithValue("@d", detay ?? string.Empty);
+                cmd.ExecuteNonQuery();
             }
         }
     }

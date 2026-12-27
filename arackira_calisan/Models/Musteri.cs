@@ -16,6 +16,11 @@ namespace arackira.Models
         {
         }
 
+        public Musteri(string adSoyad, string ehliyetNo, string telefon, string adres)
+            : this(adSoyad, ehliyetNo, DateTime.Today.AddYears(2), telefon, adres)
+        {
+        }
+
         public Musteri(string adSoyad, string ehliyetNo, DateTime ehliyetGecerlilik, string telefon, string adres)
         {
             if (string.IsNullOrWhiteSpace(adSoyad) || adSoyad.Trim().Length < 3)

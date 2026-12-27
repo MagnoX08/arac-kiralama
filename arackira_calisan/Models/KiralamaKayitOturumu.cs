@@ -1,6 +1,6 @@
 using System;
+using System.Data.SqlClient;
 using System.IO;
-using Npgsql;
 using arackira.Data;
 
 namespace arackira.Models
@@ -55,9 +55,9 @@ namespace arackira.Models
                 {
                     _db.ExecuteNonQuery(
                         "INSERT INTO islem_loglari (kaynak_adi, islem_tipi, detay) VALUES (@k, @t, @d);",
-                        new NpgsqlParameter("@k", _kaynakAdi),
-                        new NpgsqlParameter("@t", durumEtiketi),
-                        new NpgsqlParameter("@d", satir));
+                        new SqlParameter("@k", _kaynakAdi),
+                        new SqlParameter("@t", durumEtiketi),
+                        new SqlParameter("@d", satir));
                 }
                 catch
                 {

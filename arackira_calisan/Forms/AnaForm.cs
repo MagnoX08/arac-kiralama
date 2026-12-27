@@ -1,14 +1,20 @@
 using System;
 using System.Drawing;
-using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 using arackira.Data;
+using arackira.Models;
+using arackira.Services;
 
 namespace arackira.Forms
 {
     public class AnaForm : Form
     {
         private readonly VeriTabani _db;
+        private readonly AyarlarServisi _ayarlar;
+        private readonly OturumYoneticisi _oturumYoneticisi;
+        private OturumBilgisi _oturum;
+        private readonly YerelWebSunucusu _webSunucusu;
+
         private readonly AracDeposu _aracDeposu;
         private readonly MusteriDeposu _musteriDeposu;
         private readonly KiralamaDeposu _kiralamaDeposu;
@@ -18,17 +24,30 @@ namespace arackira.Forms
         private Panel _topBar;
         private Panel _contentHost;
         private Label _lblBaslik;
+        private Label _lblRolDurum;
 
-        private readonly Color _bgMain = Color.FromArgb(15, 23, 42);
-        private readonly Color _bgCard = Color.FromArgb(30, 41, 59);
-        private readonly Color _bgNav = Color.FromArgb(11, 17, 32);
-        private readonly Color _accent = Color.FromArgb(245, 158, 11);
-        private readonly Color _textMain = Color.FromArgb(248, 250, 252);
-        private readonly Color _textMuted = Color.FromArgb(148, 163, 184);
+        private readonly Color _bgMain = TemaYardimcisi.BgMain;
+        private readonly Color _bgCard = TemaYardimcisi.BgCard;
+        private readonly Color _bgNav = TemaYardimcisi.BgNav;
+        private readonly Color _accent = TemaYardimcisi.Accent;
+        private readonly Color _textMain = TemaYardimcisi.TextMain;
+        private readonly Color _textMuted = TemaYardimcisi.TextMuted;
 
-        public AnaForm(VeriTabani db)
+        public AnaForm(
+            VeriTabani db,
+            AyarlarServisi ayarlar,
+            OturumYoneticisi oturumYoneticisi,
+            OturumBilgisi oturum,
+            YerelWebSunucusu webSunucusu)
         {
             _db = db ?? throw new ArgumentNullException(nameof(db));
+            _ayarlar = ayarlar ?? throw new ArgumentNullException(nameof(ayarlar));
+            _oturumYoneticisi = oturumYoneticisi ?? throw new ArgumentNullException(nameof(oturumYoneticisi));
+            _oturum = oturum ?? throw new ArgumentNullException(nameof(oturum));
+            _webSunucusu = webSunucusu;
+
+            OturumBaglami.AktifMasaustuOturumu = _oturum;
+
             _aracDeposu = new AracDeposu(_db);
             _musteriDeposu = new MusteriDeposu(_db);
             _kiralamaDeposu = new KiralamaDeposu(_db);
@@ -41,7 +60,7 @@ namespace arackira.Forms
         private void ArayuzuKur()
         {
             Text = "ARAÇ KİRALAMA KOMUTA MERKEZİ";
-            Size = new Size(1180, 720);
+            Size = new Size(1200, 740);
             MinimumSize = new Size(980, 620);
             StartPosition = FormStartPosition.CenterScreen;
             BackColor = _bgMain;
@@ -51,28 +70,9 @@ namespace arackira.Forms
             _sidebar = new Panel
             {
                 Dock = DockStyle.Left,
-                Width = 240,
+                Width = 250,
                 BackColor = _bgNav,
                 Padding = new Padding(14)
-            };
-
-            var lblMarka = new Label
-            {
-                Text = "AKIRA // FLEET",
-                Dock = DockStyle.Top,
-                Height = 52,
-                ForeColor = _accent,
-                Font = new Font("Segoe UI", 13F, FontStyle.Bold),
-                TextAlign = ContentAlignment.MiddleLeft
-            };
-
-            var lblAlt = new Label
-            {
-                Text = "PostgreSQL • arackira_v2",
-                Dock = DockStyle.Top,
-                Height = 24,
-                ForeColor = _textMuted,
-                Font = new Font("Segoe UI", 8.5F, FontStyle.Regular)
             };
 
             _topBar = new Panel
@@ -86,10 +86,20 @@ namespace arackira.Forms
             _lblBaslik = new Label
             {
                 Text = "Genel Bakış",
-                Dock = DockStyle.Fill,
+                Dock = DockStyle.Left,
+                Width = 420,
                 ForeColor = _textMain,
                 Font = new Font("Segoe UI", 15F, FontStyle.Bold),
                 TextAlign = ContentAlignment.MiddleLeft
+            };
+
+            _lblRolDurum = new Label
+            {
+                Dock = DockStyle.Right,
+                Width = 480,
+                ForeColor = _accent,
+                Font = new Font("Segoe UI", 9.5F, FontStyle.Bold),
+                TextAlign = ContentAlignment.MiddleRight
             };
 
             _contentHost = new Panel
@@ -99,13 +109,56 @@ namespace arackira.Forms
                 Padding = new Padding(24)
             };
 
-            var btnRapor = MenuButonuOlustur("Raporlar", () => FormAc(new RaporlarForm(_raporDeposu, _musteriDeposu, _kiralamaDeposu), "Raporlar"));
+            _topBar.Controls.Add(_lblRolDurum);
+            _topBar.Controls.Add(_lblBaslik);
+
+            Controls.Add(_contentHost);
+            Controls.Add(_topBar);
+            Controls.Add(_sidebar);
+
+            MenuyuOlustur();
+        }
+
+        private void MenuyuOlustur()
+        {
+            _sidebar.Controls.Clear();
+            bool yoneticiMi = _oturum.Rol == KullaniciRolu.Yonetici;
+
+            var lblMarka = new Label
+            {
+                Text = "AKIRA // FLEET",
+                Dock = DockStyle.Top,
+                Height = 46,
+                ForeColor = _accent,
+                Font = new Font("Segoe UI", 13.5F, FontStyle.Bold),
+                TextAlign = ContentAlignment.MiddleLeft
+            };
+
+            var lblAlt = new Label
+            {
+                Text = $"SQL Server • {_oturum.Rol} Modu",
+                Dock = DockStyle.Top,
+                Height = 24,
+                ForeColor = _textMuted,
+                Font = new Font("Segoe UI", 8.5F, FontStyle.Regular)
+            };
+
+            var btnRolDegistir = MenuButonuOlustur("Rol Değiştir", RolDegistir);
+            var btnLan = MenuButonuOlustur("LAN / Mobil Erişim", () => FormAc(new LanErisimForm(_ayarlar, _webSunucusu, _oturum), "LAN / Mobil Erişim"));
+            var btnRapor = MenuButonuOlustur("Raporlar & Loglar", () => FormAc(new RaporlarForm(_raporDeposu, _musteriDeposu, _kiralamaDeposu), "Raporlar"));
             var btnTeslim = MenuButonuOlustur("Teslim Alma", () => FormAc(new TeslimAlmaForm(_kiralamaDeposu), "Teslim Alma"));
-            var btnKiralama = MenuButonuOlustur("Kiralama İşlemi", () => FormAc(new KiralamaForm(_aracDeposu, _musteriDeposu, _kiralamaDeposu), "Kiralama İşlemi"));
+            var btnKiralama = MenuButonuOlustur(yoneticiMi ? "Kiralama İşlemi" : "Müşteri Paneli", () => FormAc(new KiralamaForm(_aracDeposu, _musteriDeposu, _kiralamaDeposu, _oturum), "Kiralama İşlemi"));
             var btnMusteri = MenuButonuOlustur("Müşteriler", () => FormAc(new MusteriForm(_musteriDeposu), "Müşteriler"));
             var btnArac = MenuButonuOlustur("Araç Yönetimi", () => FormAc(new AracYonetimForm(_aracDeposu), "Araç Yönetimi"));
             var btnAna = MenuButonuOlustur("Genel Bakış", PanelleriYukle);
 
+            btnArac.Enabled = yoneticiMi;
+            btnMusteri.Enabled = yoneticiMi;
+            btnTeslim.Enabled = yoneticiMi;
+            btnRapor.Enabled = yoneticiMi;
+
+            _sidebar.Controls.Add(btnRolDegistir);
+            _sidebar.Controls.Add(btnLan);
             _sidebar.Controls.Add(btnRapor);
             _sidebar.Controls.Add(btnTeslim);
             _sidebar.Controls.Add(btnKiralama);
@@ -115,11 +168,27 @@ namespace arackira.Forms
             _sidebar.Controls.Add(lblAlt);
             _sidebar.Controls.Add(lblMarka);
 
-            _topBar.Controls.Add(_lblBaslik);
+            string lanDurum = (_webSunucusu != null && _webSunucusu.Calisiyor)
+                ? (_webSunucusu.FallbackModu ? $"Localhost:{_ayarlar.LanPort} (LAN İzni Yok)" : $"LAN:{_ayarlar.LanPort} Açık")
+                : "LAN Kapalı";
+            string kimlikEtiket = _oturum.Rol == KullaniciRolu.Musteri && !string.IsNullOrEmpty(_oturum.BagliMusteriAd)
+                ? $"{_oturum.BagliMusteriAd} ({_oturum.BagliEhliyetNo})"
+                : _oturum.Rol.ToString();
+            _lblRolDurum.Text = $"{kimlikEtiket} | Kod: {_oturum.KisaKod} | {lanDurum}";
+        }
 
-            Controls.Add(_contentHost);
-            Controls.Add(_topBar);
-            Controls.Add(_sidebar);
+        private void RolDegistir()
+        {
+            using (var giris = new GirisForm(_oturumYoneticisi, _ayarlar, _webSunucusu, _musteriDeposu))
+            {
+                if (giris.ShowDialog(this) == DialogResult.OK && giris.AcilanOturum != null)
+                {
+                    _oturum = giris.AcilanOturum;
+                    OturumBaglami.AktifMasaustuOturumu = _oturum;
+                    MenuyuOlustur();
+                    PanelleriYukle();
+                }
+            }
         }
 
         private Button MenuButonuOlustur(string metin, Action onClick)
@@ -128,7 +197,7 @@ namespace arackira.Forms
             {
                 Text = "   " + metin,
                 Dock = DockStyle.Top,
-                Height = 44,
+                Height = 42,
                 FlatStyle = FlatStyle.Flat,
                 ForeColor = _textMain,
                 BackColor = _bgNav,
@@ -138,7 +207,7 @@ namespace arackira.Forms
             };
             btn.FlatAppearance.BorderSize = 0;
             btn.FlatAppearance.MouseOverBackColor = Color.FromArgb(30, 41, 59);
-            btn.FlatAppearance.MouseDownBackColor = Color.FromArgb(245, 158, 11);
+            btn.FlatAppearance.MouseDownBackColor = _accent;
             btn.Click += (s, e) => onClick();
             return btn;
         }
@@ -147,6 +216,27 @@ namespace arackira.Forms
         {
             _lblBaslik.Text = "Genel Bakış";
             _contentHost.Controls.Clear();
+
+            bool yoneticiMi = _oturum.Rol == KullaniciRolu.Yonetici;
+
+            (int toplam, int musait, int kirada, int bakimda) ozet = (0, 0, 0, 0);
+            try { ozet = _aracDeposu.FiloOzetiGetir(); } catch { }
+
+            var kpiPanel = new TableLayoutPanel
+            {
+                Dock = DockStyle.Top,
+                Height = 96,
+                ColumnCount = 4,
+                RowCount = 1,
+                Margin = new Padding(0, 0, 0, 12)
+            };
+            for (int i = 0; i < 4; i++)
+                kpiPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
+
+            kpiPanel.Controls.Add(KpiKartiOlustur("TOPLAM ARAÇ", ozet.toplam.ToString(), _textMain), 0, 0);
+            kpiPanel.Controls.Add(KpiKartiOlustur("MÜSAİT", ozet.musait.ToString(), TemaYardimcisi.OkColor), 1, 0);
+            kpiPanel.Controls.Add(KpiKartiOlustur("KİRADA", ozet.kirada.ToString(), _accent), 2, 0);
+            kpiPanel.Controls.Add(KpiKartiOlustur("BAKIMDA", ozet.bakimda.ToString(), TemaYardimcisi.ErrColor), 3, 0);
 
             var grid = new TableLayoutPanel
             {
@@ -160,14 +250,52 @@ namespace arackira.Forms
             for (int r = 0; r < 2; r++)
                 grid.RowStyles.Add(new RowStyle(SizeType.Percent, 50F));
 
-            grid.Controls.Add(KartOlustur("ARAÇ YÖNETİMİ", "Filo kayıtları, sınıf fiyatları ve bakım durumu", () => FormAc(new AracYonetimForm(_aracDeposu), "Araç Yönetimi")), 0, 0);
-            grid.Controls.Add(KartOlustur("MÜŞTERİLER", "Müşteri profilleri, ehliyet ve iletişim bilgileri", () => FormAc(new MusteriForm(_musteriDeposu), "Müşteriler")), 1, 0);
-            grid.Controls.Add(KartOlustur("KİRALAMA İŞLEMİ", "Yeni sözleşme oluşturma ve araç tahsisi", () => FormAc(new KiralamaForm(_aracDeposu, _musteriDeposu, _kiralamaDeposu), "Kiralama İşlemi")), 2, 0);
-            grid.Controls.Add(KartOlustur("TESLİM ALMA", "Araç iadesi, kilometre ve gecikme kontrolü", () => FormAc(new TeslimAlmaForm(_kiralamaDeposu), "Teslim Alma")), 0, 1);
-            grid.Controls.Add(KartOlustur("RAPORLAR", "Ciro, doluluk ve işlem logları", () => FormAc(new RaporlarForm(_raporDeposu, _musteriDeposu, _kiralamaDeposu), "Raporlar")), 1, 1);
-            grid.Controls.Add(BilgiKartiOlustur("SİSTEM DURUMU", "OOP katmanı ve Npgsql bağlantısı aktif.\nSol menüden veya kartlardan modüllere geçebilirsin."), 2, 1);
+            if (yoneticiMi)
+            {
+                grid.Controls.Add(KartOlustur("ARAÇ YÖNETİMİ", "Filo kayıtları, sınıf fiyatları ve bakım durumu", () => FormAc(new AracYonetimForm(_aracDeposu), "Araç Yönetimi")), 0, 0);
+                grid.Controls.Add(KartOlustur("MÜŞTERİLER", "Müşteri profilleri, ehliyet ve iletişim bilgileri", () => FormAc(new MusteriForm(_musteriDeposu), "Müşteriler")), 1, 0);
+                grid.Controls.Add(KartOlustur("KİRALAMA İŞLEMİ", "Yeni sözleşme oluşturma ve araç tahsisi", () => FormAc(new KiralamaForm(_aracDeposu, _musteriDeposu, _kiralamaDeposu), "Kiralama İşlemi")), 2, 0);
+                grid.Controls.Add(KartOlustur("TESLİM ALMA", "Araç iadesi, kilometre ve gecikme kontrolü", () => FormAc(new TeslimAlmaForm(_kiralamaDeposu), "Teslim Alma")), 0, 1);
+                grid.Controls.Add(KartOlustur("RAPORLAR & LOGLAR", "Ciro, doluluk, bakım ve işlem logları", () => FormAc(new RaporlarForm(_raporDeposu, _musteriDeposu, _kiralamaDeposu), "Raporlar")), 1, 1);
+                grid.Controls.Add(KartOlustur("MOBİL LAN & QR", $"Mobil Kod: {_oturum.KisaKod}\nTelefon kamerasıyla plaka okuma & LAN URL", () => FormAc(new LanErisimForm(_ayarlar, _webSunucusu, _oturum), "LAN / Mobil Erişim")), 2, 1);
+            }
+            else
+            {
+                grid.Controls.Add(KartOlustur("MÜŞTERİ PANELİ & KİRALAMA", $"Hoş geldin, {_oturum.BagliMusteriAd} ({_oturum.BagliEhliyetNo})\nMüsait araçları kirala, kiralamalarını gör, parola değiştir", () => FormAc(new KiralamaForm(_aracDeposu, _musteriDeposu, _kiralamaDeposu, _oturum), "Müşteri Paneli")), 0, 0);
+                grid.Controls.Add(KartOlustur("MOBİL LAN ERİŞİMİ", $"Mobil Kod: {_oturum.KisaKod}\nTelefon tarayıcısından hesabına bağlan", () => FormAc(new LanErisimForm(_ayarlar, _webSunucusu, _oturum), "LAN / Mobil Erişim")), 1, 0);
+                grid.Controls.Add(BilgiKartiOlustur("VERİ İZOLASYONU AKTİF", "Müşteri modunda yalnızca kendi adınıza kiralama yapabilir ve kendi kayıtlarınızı görebilirsiniz.\nResmi sürücü belgesi servisi bağlı değil (yerel kayıt doğrulaması)."), 2, 0);
+            }
 
             _contentHost.Controls.Add(grid);
+            _contentHost.Controls.Add(kpiPanel);
+        }
+
+        private Panel KpiKartiOlustur(string baslik, string deger, Color degerRenk)
+        {
+            var kart = new Panel
+            {
+                Dock = DockStyle.Fill,
+                Margin = new Padding(10, 0, 10, 10),
+                Padding = new Padding(16, 10, 16, 10),
+                BackColor = _bgCard
+            };
+            kart.Controls.Add(new Label
+            {
+                Text = deger,
+                Dock = DockStyle.Fill,
+                ForeColor = degerRenk,
+                Font = new Font("Segoe UI", 18F, FontStyle.Bold),
+                TextAlign = ContentAlignment.MiddleLeft
+            });
+            kart.Controls.Add(new Label
+            {
+                Text = baslik,
+                Dock = DockStyle.Top,
+                Height = 20,
+                ForeColor = _textMuted,
+                Font = new Font("Segoe UI", 8.5F, FontStyle.Bold)
+            });
+            return kart;
         }
 
         private Panel KartOlustur(string baslik, string aciklama, Action tikla)
@@ -234,7 +362,7 @@ namespace arackira.Forms
                 Text = baslik,
                 Dock = DockStyle.Top,
                 Height = 32,
-                ForeColor = Color.FromArgb(52, 211, 153),
+                ForeColor = TemaYardimcisi.OkColor,
                 Font = new Font("Segoe UI", 11.5F, FontStyle.Bold)
             });
 
@@ -244,20 +372,19 @@ namespace arackira.Forms
         private void FormAc(Form altForm, string baslik)
         {
             _lblBaslik.Text = baslik;
-            using (altForm)
+            try
             {
-                altForm.StartPosition = FormStartPosition.CenterParent;
-                altForm.ShowDialog(this);
+                using (altForm)
+                {
+                    altForm.StartPosition = FormStartPosition.CenterParent;
+                    altForm.ShowDialog(this);
+                }
             }
-            _lblBaslik.Text = "Genel Bakış";
-        }
-
-        protected override void OnPaintBackground(PaintEventArgs e)
-        {
-            using (var brush = new LinearGradientBrush(ClientRectangle, _bgMain, Color.FromArgb(24, 34, 56), 45F))
+            catch (Exception ex)
             {
-                e.Graphics.FillRectangle(brush, ClientRectangle);
+                MessageBox.Show("İşlem sırasında hata: " + ex.Message, "Uyarı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
+            PanelleriYukle();
         }
     }
 }
