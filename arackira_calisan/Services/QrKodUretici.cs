@@ -14,7 +14,7 @@ namespace arackira.Services
         private static readonly int[] EcCodewords = { 0, 7, 10, 15, 20, 26, 18 };
         private static readonly int[] BlockCount = { 0, 1, 1, 1, 1, 1, 2 };
 
-        public static Bitmap Olustur(string metin, int modulPiksel = 6, int kenarBosluk = 3)
+        public static Bitmap Olustur(string metin, int modulPiksel = 6, int kenarBosluk = 4)
         {
             if (string.IsNullOrEmpty(metin))
                 throw new ArgumentException("QR metni bos olamaz.", nameof(metin));
@@ -35,12 +35,13 @@ namespace arackira.Services
             int enIyiMaske = EnIyiMaskeyiUygula(modul, sabit, boyut);
             FormatBilgisiYaz(modul, enIyiMaske, boyut);
 
+            if (kenarBosluk < 4) kenarBosluk = 4;
             int imgBoyut = (boyut + kenarBosluk * 2) * modulPiksel;
             var bmp = new Bitmap(imgBoyut, imgBoyut);
             using (Graphics g = Graphics.FromImage(bmp))
             {
                 g.Clear(Color.White);
-                using (var firca = new SolidBrush(Color.FromArgb(15, 23, 42)))
+                using (var firca = new SolidBrush(Color.Black))
                 {
                     for (int r = 0; r < boyut; r++)
                     {
@@ -192,7 +193,7 @@ namespace arackira.Services
 
             if (versiyon >= 2)
             {
-                int pos = boyut - 9;
+                int pos = boyut - 7;
                 for (int dr = -2; dr <= 2; dr++)
                     for (int dc = -2; dc <= 2; dc++)
                         Isaretle(m, s, pos + dr, pos + dc, Math.Max(Math.Abs(dr), Math.Abs(dc)) != 1);
@@ -317,14 +318,18 @@ namespace arackira.Services
             for (int i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >> 9) * 0x537);
             int bits = ((data << 10) | rem) ^ 0x5412;
 
-            for (int i = 0; i <= 5; i++) m[8, i] = ((bits >> i) & 1) != 0;
-            m[8, 7] = ((bits >> 6) & 1) != 0;
-            m[8, 8] = ((bits >> 7) & 1) != 0;
-            m[7, 8] = ((bits >> 8) & 1) != 0;
-            for (int i = 9; i < 15; i++) m[14 - i, 8] = ((bits >> i) & 1) != 0;
+            // ISO/IEC 18004: 15-bit format bilgisi MSB (bit 14) -> LSB (bit 0) sirasiyla yazilir.
+            // Kopya 1 (sol-ust bulucu etrafi)
+            for (int i = 0; i <= 5; i++) m[8, i] = ((bits >> (14 - i)) & 1) != 0;
+            m[8, 7] = ((bits >> (14 - 6)) & 1) != 0;
+            m[8, 8] = ((bits >> (14 - 7)) & 1) != 0;
+            m[7, 8] = ((bits >> (14 - 8)) & 1) != 0;
+            for (int i = 9; i < 15; i++) m[14 - i, 8] = ((bits >> (14 - i)) & 1) != 0;
 
-            for (int i = 0; i < 8; i++) m[boyut - 1 - i, 8] = ((bits >> i) & 1) != 0;
-            for (int i = 8; i < 15; i++) m[8, boyut - 15 + i] = ((bits >> i) & 1) != 0;
+            // Kopya 2 (sol-alt sutun 8: i=0..6 -> (boyut-1..boyut-7, 8); sag-ust satir 8: i=7..14 -> (8, boyut-8..boyut-1))
+            for (int i = 0; i < 7; i++) m[boyut - 1 - i, 8] = ((bits >> (14 - i)) & 1) != 0;
+            for (int i = 7; i < 15; i++) m[8, boyut - 15 + i] = ((bits >> (14 - i)) & 1) != 0;
+            m[boyut - 8, 8] = true; // Zorunlu dark module
         }
 
         private static void BitEkle(List<int> bitler, int val, int len)

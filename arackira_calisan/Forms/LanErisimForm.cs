@@ -100,7 +100,7 @@ namespace arackira.Forms
             };
             try
             {
-                picQr.Image = QrKodUretici.Olustur(anaUrl, 5, 2);
+                picQr.Image = QrKodUretici.Olustur(anaUrl, 6, 4);
             }
             catch
             {

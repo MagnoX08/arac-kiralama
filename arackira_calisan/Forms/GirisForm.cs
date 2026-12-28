@@ -263,14 +263,14 @@ namespace arackira.Forms
             List<string> ipler = YakinlikKontrolu.YerelIpv4AdresleriniGetir();
             int port = _ayarlar?.LanPort ?? 5080;
             string hostIp = ipler.Count > 0 ? ipler[0] : "localhost";
-            string qrUrl = $"http://{hostIp}:{port}/?loginCode={_talep.Kod}";
+            string qrUrl = $"http://{hostIp}:{port}/q/{_talep.Kod}";
 
             _lblKod.Text = $"Eşleşme Kodu: {_talep.Kod}";
             _txtQrUrl.Text = qrUrl;
             try
             {
                 _picQr.Image?.Dispose();
-                _picQr.Image = QrKodUretici.Olustur(qrUrl, 5, 2);
+                _picQr.Image = QrKodUretici.Olustur(qrUrl, 6, 4);
             }
             catch
             {

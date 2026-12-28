@@ -83,17 +83,14 @@ msbuild arackira_calisan\arackira_calisan.sln /t:Build /p:Configuration=Debug
 
 ---
 
-## 6. Veritabanı Yedekleme ve Geri Yükleme (`pg_dump`)
+## 6. Veritabanı Yedekleme ve Geri Yükleme (SQL Server LocalDB `.bak`)
 
-- **Günlük Yedek Alma (Custom Format)**:
+- **`.bak` Yedeği Alma**:
   ```powershell
-  pg_dump -U postgres -h 127.0.0.1 -F c -b -v -f "yedek_arackira_v2.backup" arackira_v2
+  sqlcmd -S "(localdb)\MSSQLLocalDB" -Q "BACKUP DATABASE [arackira_v2] TO DISK = N'C:\Yedek\arackira_v2.bak' WITH INIT, COMPRESSION;"
   ```
-- **Düz SQL Yedek Alma**:
+  *(Not: `C:\Yedek` klasörünü önceden oluşturun.)*
+- **`.bak` Yedeğinden Geri Yükleme**:
   ```powershell
-  pg_dump -U postgres -h 127.0.0.1 -f "yedek_arackira_v2.sql" arackira_v2
-  ```
-- **Yedekten Geri Yükleme**:
-  ```powershell
-  pg_restore -U postgres -h 127.0.0.1 -d arackira_v2 -c "yedek_arackira_v2.backup"
+  sqlcmd -S "(localdb)\MSSQLLocalDB" -Q "ALTER DATABASE [arackira_v2] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; RESTORE DATABASE [arackira_v2] FROM DISK = N'C:\Yedek\arackira_v2.bak' WITH REPLACE; ALTER DATABASE [arackira_v2] SET MULTI_USER;"
   ```

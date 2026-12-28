@@ -146,7 +146,7 @@ erDiagram
 |---|---|---|
 | Soyutlama & Kalıtım | `Arac` → `Otomobil`, `Minibus`, `Kamyonet` | Ortak filo özellikleri soyut `Arac` taban sınıfında toplanır. |
 | Çok Biçimlilik (`virtual`/`override`) | `GunlukTemelUcret()`, `UcretHesapla(int)`, `TurAdi()` | Araç türüne göre segment, koltuk, tonaj ve 7+ gün %10 indirim hesabı değişir. |
-| Kurucu Aşırı Yükleme | `Musteri` (2, 4 ve 5 parametreli kurucular) | Hızlı kayıt ve tam profil kayıt senaryolarını destekler. |
+| Kurucu Aşırı Yükleme | `Musteri` (2, 4 ve 5 parametreli), `Kiralama` (4 ve 5 parametreli) | Hızlı kayıt ve tam profil kayıt senaryolarını destekler. |
 | Kapsülleme & Doğrulama | `Arac`, `Musteri`, `Kiralama` kurucuları | Geçersiz veri, geçmiş tarih, ehliyet süresi ve çakışma durumunda istisna fırlatır. |
 | Operatör Aşırı Yükleme | `Sure` ve `Para` (`+`, `-`, `*`, `==`, `!=`, `<`, `>`) | Gün süreleri ve parasal tutarlar güvenli değer tipleriyle toplanır/karşılaştırılır. |
 | Kaynak Yönetimi (`IDisposable`) | `KiralamaKayitOturumu`, `YerelWebSunucusu` | `Dispose()` ve yıkıcı (`~`) ile dosya/veritabanı logu ve soket temizliği sağlar. |

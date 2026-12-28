@@ -170,6 +170,15 @@ namespace arackira.Services
                     return;
                 }
 
+                if (req.HttpMethod == "GET" && path.StartsWith("/q/", StringComparison.OrdinalIgnoreCase))
+                {
+                    string kisaKod = path.Substring(3).Trim('/');
+                    res.StatusCode = 302;
+                    res.RedirectLocation = "/?loginCode=" + Uri.EscapeDataString(kisaKod);
+                    res.Close();
+                    return;
+                }
+
                 // Tum /api/* isteklerinde birincil LAN/subnet + ikincil Haversine yakinlik kontrolu
                 string bodyText = BodyOku(req);
                 JsonElement? bodyJson = JsonParse(bodyText);

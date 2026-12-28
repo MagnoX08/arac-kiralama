@@ -12,6 +12,11 @@ namespace arackira.Models
         public Sure PlanlananSure { get; }
         public Para HesaplananTemelTutar { get; }
 
+        public Kiralama(Musteri musteri, Arac arac, DateTime alisTarihi, DateTime planlananIadeTarihi)
+            : this(musteri, arac, alisTarihi, planlananIadeTarihi, false)
+        {
+        }
+
         public Kiralama(Musteri musteri, Arac arac, DateTime alisTarihi, DateTime planlananIadeTarihi, bool cakismaVar)
         {
             Musteri = musteri ?? throw new ArgumentNullException(nameof(musteri));

@@ -414,61 +414,151 @@ async function dosyadanOcr(inp) {
   img.src = url;
 }
 
-function goruntuOnIsle(kaynakCanvas, mod) {
+let _ocrWorker = null;
+
+function goruntuOnIsle(kaynakCanvas, mod, esikle) {
   const w = kaynakCanvas.width;
   const h = kaynakCanvas.height;
   let sx = 0, sy = 0, sw = w, sh = h;
   if (mod === 'alt45') {
-    sx = Math.floor(w * 0.05); sy = Math.floor(h * 0.50);
-    sw = Math.max(80, Math.floor(w * 0.90)); sh = Math.max(50, Math.floor(h * 0.45));
+    sx = Math.floor(w * 0.04); sy = Math.floor(h * 0.48);
+    sw = Math.max(80, Math.floor(w * 0.92)); sh = Math.max(50, Math.floor(h * 0.44));
   } else if (mod === 'orta') {
-    sx = Math.floor(w * 0.05); sy = Math.floor(h * 0.30);
-    sw = Math.max(80, Math.floor(w * 0.90)); sh = Math.max(50, Math.floor(h * 0.40));
+    sx = Math.floor(w * 0.04); sy = Math.floor(h * 0.25);
+    sw = Math.max(80, Math.floor(w * 0.92)); sh = Math.max(50, Math.floor(h * 0.45));
+  } else if (mod === 'dar') {
+    sx = Math.floor(w * 0.08); sy = Math.floor(h * 0.35);
+    sw = Math.max(80, Math.floor(w * 0.84)); sh = Math.max(40, Math.floor(h * 0.28));
   }
 
   const out = document.createElement('canvas');
-  out.width = Math.min(1280, sw);
-  out.height = Math.max(40, Math.round(out.width * (sh / sw)));
+  const maxW = 1280;
+  const scale = sw > maxW ? (maxW / sw) : (sw < 640 ? Math.min(2.0, 640 / sw) : 1.0);
+  out.width = Math.max(80, Math.round(sw * scale));
+  out.height = Math.max(40, Math.round(sh * scale));
   const ctx = out.getContext('2d');
+  ctx.imageSmoothingEnabled = true;
   ctx.drawImage(kaynakCanvas, sx, sy, sw, sh, 0, 0, out.width, out.height);
 
-  // Tum mobil tarayicilarda calisan piksel tabanli gri tonlama + kontrast germe
+  if (mod === 'ham') return out;
+
+  // Gri tonlama + kontrast germe (+ istege bagli Otsu ikili esikleme)
   const imgData = ctx.getImageData(0, 0, out.width, out.height);
   const d = imgData.data;
+  const n = out.width * out.height;
   let minG = 255, maxG = 0;
-  const gri = new Uint8Array(out.width * out.height);
-  for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+  const gri = new Uint8Array(n);
+  const hist = new Uint32Array(256);
+  for (let i = 0, q = 0; i < d.length; i += 4, q++) {
     const g = (d[i] * 0.299 + d[i+1] * 0.587 + d[i+2] * 0.114) | 0;
-    gri[p] = g;
+    gri[q] = g;
+    hist[g]++;
     if (g < minG) minG = g;
     if (g > maxG) maxG = g;
   }
-  const aralik = Math.max(1, maxG - minG);
-  for (let i = 0, p = 0; i < d.length; i += 4, p++) {
-    let val = ((gri[p] - minG) * 255) / aralik;
-    val = val < 115 ? Math.max(0, val * 0.75) : Math.min(255, val * 1.15);
-    d[i] = d[i+1] = d[i+2] = val | 0;
+
+  if (esikle) {
+    // Otsu esik degeri (ekran moire ve yansimalarini temizler)
+    let toplam = 0;
+    for (let t = 0; t < 256; t++) toplam += t * hist[t];
+    let topB = 0, wB = 0, maxVar = -1, esik = 128;
+    for (let t = 0; t < 256; t++) {
+      wB += hist[t];
+      if (wB === 0) continue;
+      const wF = n - wB;
+      if (wF === 0) break;
+      topB += t * hist[t];
+      const mB = topB / wB;
+      const mF = (toplam - topB) / wF;
+      const v = wB * wF * (mB - mF) * (mB - mF);
+      if (v > maxVar) { maxVar = v; esik = t; }
+    }
+    for (let i = 0, q = 0; i < d.length; i += 4, q++) {
+      const val = gri[q] < esik ? 0 : 255;
+      d[i] = d[i+1] = d[i+2] = val;
+    }
+  } else {
+    const aralik = Math.max(1, maxG - minG);
+    for (let i = 0, q = 0; i < d.length; i += 4, q++) {
+      const val = ((gri[q] - minG) * 255) / aralik;
+      d[i] = d[i+1] = d[i+2] = val | 0;
+    }
   }
   ctx.putImageData(imgData, 0, 0);
   return out;
 }
 
+function rakamDuzelt(s) {
+  return s.replace(/O|Q|D/g, '0').replace(/I|L/g, '1').replace(/Z/g, '2').replace(/S/g, '5').replace(/B/g, '8');
+}
+function harfDuzelt(s) {
+  return s.replace(/0/g, 'O').replace(/1/g, 'I').replace(/2/g, 'Z').replace(/5/g, 'S').replace(/8/g, 'B');
+}
+
+function trPlakaSkorla(satirHam) {
+  const s = (satirHam || '').toUpperCase().replace(/\s+/g, ' ').trim();
+  if (!s) return null;
+
+  // 1) En guvenilir: bosluklu/ayrik gercek TR plaka formati (orn: '34 FRK 052', '06 NY 305', '34 DMR 24')
+  const ayrik = s.match(/(?:^|[^A-Z0-9])(0[1-9]|[1-7][0-9]|8[01])\s+([A-Z]{1,3})\s+(\d{2,4})(?:$|[^A-Z0-9])/);
+  if (ayrik) {
+    return { aday: ayrik[1] + ayrik[2] + ayrik[3], bonus: 60, tur: 'tam' };
+  }
+
+  // 2) Bitisik temiz TR plaka formati (orn: '34FRK052', bastaki TR temizlenir)
+  const temiz = s.replace(/[^A-Z0-9]/g, '').replace(/^TR/, '');
+  const bitisik = temiz.match(/(0[1-9]|[1-7][0-9]|8[01])([A-Z]{1,3})(\d{2,4})/);
+  if (bitisik) {
+    const tamPlaka = bitisik[1] + bitisik[2] + bitisik[3];
+    const bonus = tamPlaka.length >= 6 ? 35 : 5;
+    return { aday: tamPlaka, bonus, tur: 'bitisik' };
+  }
+
+  // 3) Yalnizca en fazla 1-2 karakter OCR duzeltmesiyle eslesen bosluklu desen (orn: '34 FRK O52')
+  const parcalar = s.replace(/^TR\s*/, '').split(' ').filter(Boolean);
+  if (parcalar.length >= 3) {
+    for (let i = 0; i <= parcalar.length - 3; i++) {
+      const a0 = parcalar[i].replace(/[^A-Z0-9]/g, '');
+      const b0 = parcalar[i + 1].replace(/[^A-Z0-9]/g, '');
+      const c0 = parcalar[i + 2].replace(/[^A-Z0-9]/g, '');
+      if (a0.length === 2 && b0.length >= 1 && b0.length <= 3 && c0.length >= 2 && c0.length <= 4) {
+        const a1 = rakamDuzelt(a0);
+        const b1 = harfDuzelt(b0);
+        const c1 = rakamDuzelt(c0);
+        const fark = [...a0].filter((ch, k) => ch !== a1[k]).length
+                   + [...b0].filter((ch, k) => ch !== b1[k]).length
+                   + [...c0].filter((ch, k) => ch !== c1[k]).length;
+        if (fark <= 2 && /^(0[1-9]|[1-7][0-9]|8[01])$/.test(a1) && /^[A-Z]+$/.test(b1) && /^\d+$/.test(c1)) {
+          return { aday: a1 + b1 + c1, bonus: 25 - fark * 8, tur: 'duzeltme' };
+        }
+      }
+    }
+  }
+  return null;
+}
+
 function plakaAdayiCikar(hamMetin) {
   const satirlar = (hamMetin || '').toUpperCase().split(/[\r\n]+/);
+  let enIyi = null;
   for (const s of satirlar) {
-    const temiz = s.replace(/[^A-Z0-9]/g, '');
-    const trEslesme = temiz.match(/\d{2}[A-Z]{1,3}\d{2,4}/);
-    if (trEslesme) return { aday: trEslesme[0], kesin: true };
+    const sonuc = trPlakaSkorla(s);
+    if (sonuc && (!enIyi || sonuc.bonus > enIyi.bonus)) {
+      enIyi = sonuc;
+    }
   }
-  // Cok satirli plakalar (orn: 19 EY / 111) icin tum metni birlestirip ara
-  const birlesik = (hamMetin || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-  const birlesikTr = birlesik.match(/\d{2}[A-Z]{1,3}\d{2,4}/);
-  if (birlesikTr) return { aday: birlesikTr[0], kesin: true };
-  return { aday: '', kesin: false };
+  if (enIyi) return { aday: enIyi.aday, kesin: true, bonus: enIyi.bonus, tur: enIyi.tur };
+  return { aday: '', kesin: false, bonus: 0, tur: 'yok' };
+}
+
+async function ocrWorkerGetir() {
+  if (_ocrWorker) return _ocrWorker;
+  _ocrWorker = await Tesseract.createWorker('eng');
+  await _ocrWorker.setParameters({ tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ' });
+  return _ocrWorker;
 }
 
 async function goruntudenOcrCalistir(canvas) {
-  showMsg('ocrStatus', 'OCR calisiyor (tam kare, alt %45 ve orta serit analiz ediliyor)...', 'warn');
+  showMsg('ocrStatus', 'OCR calisiyor (coklu bolge ve kontrast analizi)...', 'warn');
   try {
     if (typeof Tesseract === 'undefined') {
       showMsg('ocrStatus', 'Cevrimdisi mod veya CDN erisimi yok: Plaka okunamadi, elle girin.', 'err');
@@ -476,38 +566,49 @@ async function goruntudenOcrCalistir(canvas) {
       return;
     }
 
-    const worker = await Tesseract.createWorker('eng');
-    await worker.setParameters({ tessedit_char_whitelist: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ' });
-
+    const worker = await ocrWorkerGetir();
     const denemeler = [
-      { img: goruntuOnIsle(canvas, 'tam'),   psm: '6' },
-      { img: goruntuOnIsle(canvas, 'alt45'), psm: '7' },
-      { img: goruntuOnIsle(canvas, 'orta'),  psm: '7' },
-      { img: goruntuOnIsle(canvas, 'orta'),  psm: '8' }
+      { img: goruntuOnIsle(canvas, 'dar', true),    psm: '7' },
+      { img: goruntuOnIsle(canvas, 'orta', true),   psm: '7' },
+      { img: goruntuOnIsle(canvas, 'orta', false),  psm: '11' },
+      { img: goruntuOnIsle(canvas, 'alt45', true),  psm: '7' },
+      { img: goruntuOnIsle(canvas, 'tam', false),   psm: '6' },
+      { img: goruntuOnIsle(canvas, 'ham', false),   psm: '11' }
     ];
 
     let enIyiAday = '';
+    let enIyiSkor = -1;
+    let enIyiGuven = 0;
+    let sonHam = '';
     for (const d of denemeler) {
       await worker.setParameters({ tessedit_pageseg_mode: d.psm });
       const res = await worker.recognize(d.img);
       const guven = res.data?.confidence ?? 0;
+      const metin = (res.data?.text || '').replace(/\s+/g, ' ').trim();
+      if (metin && !sonHam) sonHam = metin;
       const sonuc = plakaAdayiCikar(res.data?.text);
-      if (sonuc.kesin && guven >= 35) {
-        enIyiAday = sonuc.aday;
-        break;
+      if (sonuc.kesin) {
+        const toplamSkor = sonuc.bonus + guven;
+        if (toplamSkor > enIyiSkor) {
+          enIyiSkor = toplamSkor;
+          enIyiGuven = guven;
+          enIyiAday = sonuc.aday;
+        }
+        if (sonuc.tur === 'tam' && guven >= 40) break;
       }
     }
-    await worker.terminate();
 
-    if (enIyiAday) {
+    if (enIyiAday && enIyiSkor >= 45) {
       document.getElementById('plakaInput').value = enIyiAday;
-      showMsg('ocrStatus', `OCR aday buldu (${enIyiAday}). Lutfen kontrol edip dogrulayin.`, 'ok');
+      showMsg('ocrStatus', `OCR aday buldu (${enIyiAday}, guven: %${Math.round(Math.max(0, enIyiGuven))}). Kontrol edip dogrulayin.`, 'ok');
       await plakaSorgula();
     } else {
-      showMsg('ocrStatus', 'Plaka okunamadi, elle girin.', 'err');
+      const ipucu = sonHam ? ` (Ham: ${sonHam.slice(0, 28)})` : '';
+      showMsg('ocrStatus', 'Plaka net okunamadi — kamerayi plakaya yaklastirin veya elle girin.' + ipucu, 'err');
       document.getElementById('plakaInput').focus();
     }
   } catch (e) {
+    _ocrWorker = null;
     showMsg('ocrStatus', 'Plaka okunamadi, elle girin. (' + (e.message || 'OCR hatasi') + ')', 'err');
     document.getElementById('plakaInput').focus();
   }
