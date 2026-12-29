@@ -1,6 +1,6 @@
 # AKIRA // FLEET — Araç Kiralama Yönetim Sistemi (`arackira_calisan`)
 
-C# Windows Forms (.NET Framework 4.8) ve SQL Server (`arackira_v2`, `Npgsql 4.1.11`) tabanlı, **koyu Slate + Amber** temalı nesne yönelimli araç kiralama yönetim sistemi. Ek olarak aynı yerel ağdaki (LAN) telefon tarayıcılarıyla ortak oturum paylaşan, konum/subnet yakınlık kontrollü ve tarayıcı içi ücretsiz kamera OCR plaka okuma modülü içerir.
+C# Windows Forms (.NET Framework 4.8) ve SQL Server (`arackira_v2`) tabanlı, **koyu Slate + Amber** temalı nesne yönelimli araç kiralama yönetim sistemi. Ek olarak aynı yerel ağdaki (LAN) telefon tarayıcılarıyla ortak oturum paylaşan, konum/subnet yakınlık kontrollü ve tarayıcı içi ücretsiz kamera OCR plaka okuma modülü içerir.
 
 Kurulum adımları için [KURULUM.md](KURULUM.md) dosyasına bakınız.
 
