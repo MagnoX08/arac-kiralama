@@ -1,20 +1,21 @@
 # AKIRA // FLEET — Kurulum ve İşletim Kılavuzu
 
-Bu kılavuz; **arackira_calisan** (.NET Framework 4.8 WinForms) uygulamasının, **PostgreSQL (`arackira_v2`)** veritabanının ve **yerel ağ (LAN) mobil plaka okuma** servisinin %100 ücretsiz bileşenlerle kurulumunu açıklar.
+Bu kılavuz; **arackira_calisan** (.NET Framework 4.8 WinForms) uygulamasının, **SQL Server (`arackira_v2`)** veritabanının ve **yerel ağ (LAN) mobil plaka okuma** servisinin %100 ücretsiz bileşenlerle kurulumunu açıklar.
 
 ---
 
 ## 1. Ön Gereksinimler
 - Windows 10 / 11
 - .NET Framework 4.8 Developer Pack / Runtime
-- Visual Studio 2022+ veya MSBuild 17+ (NuGet paketleri: `Npgsql 4.1.11` korunur)
-- PostgreSQL 14+ (yerel kurulum)
+- Visual Studio 2022+ veya MSBuild 17+
+- SQL Server
+
 
 ---
 
 ## 2. Veritabanı Kurulumu (`arackira_v2`)
 
-1. PostgreSQL üzerinde `arackira_v2` veritabanını oluşturun:
+1. SQL Server üzerinde `arackira_v2` veritabanını oluşturun:
    ```powershell
    psql -U postgres -c "CREATE DATABASE arackira_v2 WITH ENCODING 'UTF8';"
    ```
@@ -30,7 +31,7 @@ Bu kılavuz; **arackira_calisan** (.NET Framework 4.8 WinForms) uygulamasının,
 Uygulama tüm bağlantı ve güvenlik ayarlarını `App.config` üzerinden okur; kaynak kodda düz metin parola tutulmaz.
 
 ### 3.1. Bağlantı Dizesi
-`App.config` içindeki `<connectionStrings>` bölümünde `AracKiraDb` değerini kendi PostgreSQL kullanıcı adı/parolanıza göre güncelleyin:
+`App.config` içindeki `<connectionStrings>` bölümünde `AracKiraDb` değerini kendi SQL Server kullanıcı adı/parolanıza göre güncelleyin:
 ```xml
 <add name="AracKiraDb"
      connectionString="Host=127.0.0.1;Port=5432;Database=arackira_v2;Username=postgres;Password=SIFRENIZ"
